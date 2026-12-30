@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Profil member Kala Kopi beserta saldo poin loyalti (Stars), tier, favorit, dan pencapaian yang sudah diklaim.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID pemilik akun."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Nama tampilan member."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Email terverifikasi milik member (PII)."
+        },
+        "starsBalance": {
+          "type": "integer",
+          "description": "Saldo Kala Stars yang dapat ditukarkan."
+        },
+        "lifetimeStars": {
+          "type": "integer",
+          "description": "Total Kala Stars sepanjang masa untuk perhitungan tier."
+        },
+        "tier": {
+          "type": "string",
+          "enum": ["Green", "Gold", "Reserve"],
+          "description": "Tingkat keanggotaan loyalti saat ini."
+        },
+        "favorites": {
+          "type": "array",
+          "description": "Daftar ID menu favorit (maksimal 24 item)."
+        },
+        "claimedChallenges": {
+          "type": "array",
+          "description": "Daftar ID tantangan Stars yang sudah diklaim (maksimal 20 item)."
+        },
+        "claimedBadges": {
+          "type": "array",
+          "description": "Daftar ID lencana award yang bonus Stars-nya sudah diklaim (maksimal 20 item)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp saat profil dibuat."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp pembaruan terakhir."
+        }
+      },
+      "required": [
+        "uid",
+        "displayName",
+        "email",
+        "starsBalance",
+        "lifetimeStars",
+        "tier",
+        "favorites",
+        "claimedChallenges",
+        "claimedBadges",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Catatan pesanan online pengguna beserta ringkasan item, pembayaran, dan poin Stars yang diperoleh.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "orderNumber": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^KK-[0-9]{4,8}$"
+        },
+        "storeId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "storeName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pickupTime": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["Kala Pay", "QRIS", "Kartu", "Kasir"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Diterima", "Sedang Diseduh", "Siap Diambil", "Selesai"]
+        },
+        "subtotal": {
+          "type": "integer"
+        },
+        "discount": {
+          "type": "integer"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "starsEarned": {
+          "type": "integer"
+        },
+        "voucherCodeUsed": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "itemCount": {
+          "type": "integer"
+        },
+        "items": {
+          "type": "array",
+          "description": "Ringkasan item pesanan (maksimal 20 baris)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "orderNumber",
+        "storeId",
+        "storeName",
+        "pickupTime",
+        "customerName",
+        "note",
+        "paymentMethod",
+        "status",
+        "subtotal",
+        "discount",
+        "total",
+        "starsEarned",
+        "voucherCodeUsed",
+        "itemCount",
+        "items",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Voucher": {
+      "title": "Voucher",
+      "description": "Voucher reward yang ditukarkan dari saldo Kala Stars.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rewardId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "code": {
+          "type": "string",
+          "maxLength": 24,
+          "pattern": "^KL-[A-Z0-9]{6,10}$"
+        },
+        "discountAmount": {
+          "type": "integer"
+        },
+        "starsCost": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Aktif", "Terpakai"]
+        },
+        "usedOrderId": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "rewardId",
+        "title",
+        "code",
+        "discountAmount",
+        "starsCost",
+        "status",
+        "usedOrderId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StarLog": {
+      "title": "StarLog",
+      "description": "Buku besar riwayat perolehan dan penukaran Kala Stars yang bersifat immutable.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["earn", "redeem", "bonus"]
+        },
+        "amount": {
+          "type": "integer"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "referenceId": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "type",
+        "amount",
+        "description",
+        "referenceId",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Profil dan dompet poin loyalti milik pengguna (terisolasi per UID)."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Riwayat pesanan online milik pengguna."
+    },
+    "/users/{userId}/vouchers/{voucherId}": {
+      "schema": { "$ref": "#/entities/Voucher" },
+      "description": "Daftar voucher reward milik pengguna."
+    },
+    "/users/{userId}/starLogs/{logId}": {
+      "schema": { "$ref": "#/entities/StarLog" },
+      "description": "Riwayat mutasi Kala Stars milik pengguna (immutable)."
+    }
+  }
+}

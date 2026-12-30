@@ -1,0 +1,260 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isStringBounded(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalStringList(listVal, maxItems, maxItemLen) {
+      return listVal is list
+        && listVal.size() <= maxItems
+        && (listVal.size() == 0 || (listVal[0] is string && listVal[0].size() <= maxItemLen));
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'uid', 'displayName', 'email', 'starsBalance', 'lifetimeStars',
+          'tier', 'favorites', 'claimedChallenges', 'claimedBadges',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'email', 'starsBalance', 'lifetimeStars',
+          'tier', 'favorites', 'claimedChallenges', 'claimedBadges',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.uid)
+        && data.uid == request.auth.uid
+        && isStringBounded(data.displayName, 1, 80)
+        && isStringBounded(data.email, 3, 120)
+        && data.starsBalance is int && data.starsBalance >= 0 && data.starsBalance <= 1000000
+        && data.lifetimeStars is int && data.lifetimeStars >= 0 && data.lifetimeStars <= 1000000
+        && data.tier in ['Green', 'Gold', 'Reserve']
+        && isOptionalStringList(data.favorites, 24, 60)
+        && isOptionalStringList(data.claimedChallenges, 20, 60)
+        && isOptionalStringList(data.claimedBadges, 20, 60)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'orderNumber', 'storeId', 'storeName', 'pickupTime',
+          'customerName', 'note', 'paymentMethod', 'status', 'subtotal',
+          'discount', 'total', 'starsEarned', 'voucherCodeUsed',
+          'itemCount', 'items', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'orderNumber', 'storeId', 'storeName', 'pickupTime',
+          'customerName', 'note', 'paymentMethod', 'status', 'subtotal',
+          'discount', 'total', 'starsEarned', 'voucherCodeUsed',
+          'itemCount', 'items', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStringBounded(data.orderNumber, 7, 24)
+        && data.orderNumber.matches('^KK-[0-9]{4,8}$')
+        && isStringBounded(data.storeId, 1, 40)
+        && isStringBounded(data.storeName, 1, 80)
+        && isStringBounded(data.pickupTime, 1, 40)
+        && isStringBounded(data.customerName, 1, 80)
+        && isStringBounded(data.note, 0, 160)
+        && data.paymentMethod in ['Kala Pay', 'QRIS', 'Kartu', 'Kasir']
+        && data.status in ['Diterima', 'Sedang Diseduh', 'Siap Diambil', 'Selesai']
+        && data.subtotal is int && data.subtotal >= 0 && data.subtotal <= 50000000
+        && data.discount is int && data.discount >= 0 && data.discount <= 50000000
+        && data.total is int && data.total >= 0 && data.total <= 50000000
+        && data.starsEarned is int && data.starsEarned >= 0 && data.starsEarned <= 5000
+        && isStringBounded(data.voucherCodeUsed, 0, 24)
+        && data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 50
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 20
+        && data.items[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVoucher(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'rewardId', 'title', 'code', 'discountAmount',
+          'starsCost', 'status', 'usedOrderId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'rewardId', 'title', 'code', 'discountAmount',
+          'starsCost', 'status', 'usedOrderId', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && isStringBounded(data.rewardId, 1, 40)
+        && isStringBounded(data.title, 1, 100)
+        && isStringBounded(data.code, 9, 24)
+        && data.code.matches('^KL-[A-Z0-9]{6,10}$')
+        && data.discountAmount is int && data.discountAmount >= 0 && data.discountAmount <= 500000
+        && data.starsCost is int && data.starsCost >= 0 && data.starsCost <= 5000
+        && data.status in ['Aktif', 'Terpakai']
+        && isStringBounded(data.usedOrderId, 0, 40)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStarLog(data, userId) {
+      return data.keys().hasAll([
+          'ownerId', 'type', 'amount', 'description', 'referenceId', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'type', 'amount', 'description', 'referenceId', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.ownerId == userId
+        && data.ownerId == request.auth.uid
+        && data.type in ['earn', 'redeem', 'bonus']
+        && data.amount is int && data.amount >= -5000 && data.amount <= 50000
+        && isStringBounded(data.description, 1, 120)
+        && isStringBounded(data.referenceId, 1, 60)
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isOwner(userId) && isValidId(userId);
+      allow list: if false;
+
+      allow create: if isEmailVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().starsBalance <= 150
+        && incoming().lifetimeStars <= 150
+        && incoming().tier == 'Green'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isEmailVerified()
+        && isOwner(userId)
+        && isValidId(userId)
+        && isValidUserProfile(incoming())
+        && incoming().uid == existing().uid
+        && incoming().email == existing().email
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          // Action: Update Favorites
+          incoming().diff(existing()).affectedKeys().hasOnly(['favorites', 'updatedAt'])
+          // Action: Update Display Name
+          || incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          // Action: Update Loyalty Balance / Tier / Claims
+          || (
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'starsBalance', 'lifetimeStars', 'tier', 'claimedChallenges', 'claimedBadges', 'updatedAt'
+            ])
+            && incoming().lifetimeStars >= existing().lifetimeStars
+            && incoming().starsBalance <= existing().starsBalance + 600
+            && incoming().lifetimeStars <= existing().lifetimeStars + 600
+          )
+        );
+
+      allow delete: if false;
+
+      match /orders/{orderId} {
+        allow get: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(orderId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && incoming().status == 'Diterima'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isEmailVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(orderId)
+          && isValidOrder(incoming(), userId)
+          && existing().status != 'Selesai'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /vouchers/{voucherId} {
+        allow get: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(voucherId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(voucherId)
+          && isValidVoucher(incoming(), userId)
+          && incoming().status == 'Aktif'
+          && incoming().usedOrderId == ''
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update: if isEmailVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(voucherId)
+          && isValidVoucher(incoming(), userId)
+          && existing().status == 'Aktif'
+          && incoming().status == 'Terpakai'
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'usedOrderId', 'updatedAt']);
+
+        allow delete: if false;
+      }
+
+      match /starLogs/{logId} {
+        allow get: if isSignedIn() && isOwner(userId) && isValidId(userId) && isValidId(logId);
+        allow list: if isSignedIn() && isOwner(userId) && resource.data.ownerId == request.auth.uid;
+
+        allow create: if isEmailVerified()
+          && isOwner(userId)
+          && isValidId(userId)
+          && isValidId(logId)
+          && isValidStarLog(incoming(), userId)
+          && incoming().createdAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+
+        allow update, delete: if false;
+      }
+    }
+  }
+}
